@@ -5,10 +5,9 @@
 
 # VDIKioskMode \- Deployment and Operations Guide
 
-
-
 **VDI Kiosk Mode (MaorZ)**
 
+VDI Kiosk Mode is a kiosk mechanism for Windows 11 **Enterprise** and **Education**. It is managed through Group Policy. Members of a kiosk security group sign in to a full-screen Omnissa Horizon Client session and do not get the Windows desktop. Windows Shell Launcher replaces explorer.exe for this group with a small custom shell, KioskShell.exe. The shell starts Horizon Client with configurable arguments, maximizes its window, shows a "Please wait" screen at sign-in, and signs the user out when the client closes. Administrators and helpdesk staff keep the normal desktop through Shell Launcher exemptions and GPO security filtering. A bootstrap script running as SYSTEM installs and self-heals the configuration at every boot and every 30 minutes. An ADMX template in English provides the settings. Windows **Pro** is **not supported** (Shell Launcher is not available on that edition)
 
 # 1. Before you start
 
