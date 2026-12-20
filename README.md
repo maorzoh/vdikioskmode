@@ -82,20 +82,6 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\\Program Files\\VDIK
 
 
 # 6. If something fails
-
-# 7. Open items to verify on the pilot
-
-1. Whether enabling the Windows features needs a second restart on the first run.
-2. Whether "Turn on Script Execution" must allow all scripts (or signed scripts) for the startup script to run from SYSVOL.
-3. Whether loopback Replace works with the computer-group filter (check gpresult /h).
-4. Re-check the Horizon option list (appendix E) after each client upgrade, with horizon-client.exe /? on the PC.
-5. Whether application control (AppLocker or WDAC) allows the unsigned KioskShell.exe.
-6. Which lockdown settings in section 3 work on your Windows build: whether Remove Run menu blocks Win+R, and whether the Control Panel setting blocks the Settings app.
-7. Whether the Horizon Client exits when its window is closed (the shell expects this).
-8. Start-up delay: the black screen of 10 to 15 seconds before the client window appears. Measure from the sign-in time to the first Starting client line in shell.log.
-9. Whether to add -nonInteractive, which hides Horizon error boxes. It is off now, so a Horizon error box stays on screen until closed.
-10. Whether the black screen starts before the logon scripts run (profile load or FSLogix). Measure with the log lines in section 6.
-
 - Logs: C:\\ProgramData\\VDIKioskMode\\Logs\\bootstrap.log (setup) and shell.log (kiosk session). When shell.log passes 1 MB, it is kept as shell.log.1 and a new shell.log starts.
 - Kiosk user sees the desktop: check membership with whoami /groups, sign out and back in, then run the status command.
 - "Horizon Client not found": install the client machine-wide, or set the ClientPath policy to the full path of horizon-client.exe.
