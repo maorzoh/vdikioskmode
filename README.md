@@ -7,12 +7,13 @@
 
 **VDI Kiosk Mode (MaorZ)**
 
-VDI Kiosk Mode is a kiosk mechanism for Windows 11 **Enterprise** and **Education**. It is managed through Group Policy. Members of a kiosk security group sign in to a full-screen Omnissa Horizon Client session and do not get the Windows desktop. Windows Shell Launcher replaces explorer.exe for this group with a small custom shell, KioskShell.exe. The shell starts Horizon Client with configurable arguments, maximizes its window, shows a "Please wait" screen at sign-in, and signs the user out when the client closes. Administrators and helpdesk staff keep the normal desktop through Shell Launcher exemptions and GPO security filtering. A bootstrap script running as SYSTEM installs and self-heals the configuration at every boot and every 30 minutes. An ADMX template in English provides the settings. Windows **Pro** is **not supported** (Shell Launcher is not available on that edition)
+Quick setup and test guide
+
 
 # 1. Before you start
 
 - Kiosk PCs run **Windows 11 Enterprise or Education** (Enterprise LTSC also works). Not Pro.
-- Omnissa Horizon Client for Windows (64-bit) is installed on each kiosk PC for all users.
+- Omnissa Horizon Client for Windows (64-bit), version 2412 (8.14) or later (horizon-client.exe), is installed on each kiosk PC for all users. Older clients up to 2406 (vmware-view.exe) are also supported. See Appendix F.
 - You know the Horizon server name (for example horizon.\<domain\>, no https and no path).
 - You have Domain Admin rights (or equivalent) for the one-time setup.
 
@@ -82,6 +83,19 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\\Program Files\\VDIK
 
 # 6. If something fails
 
+# 7. Open items to verify on the pilot
+
+1. Whether enabling the Windows features needs a second restart on the first run.
+2. Whether "Turn on Script Execution" must allow all scripts (or signed scripts) for the startup script to run from SYSVOL.
+3. Whether loopback Replace works with the computer-group filter (check gpresult /h).
+4. Re-check the Horizon option list (appendix E) after each client upgrade, with horizon-client.exe /? on the PC.
+5. Whether application control (AppLocker or WDAC) allows the unsigned KioskShell.exe.
+6. Which lockdown settings in section 3 work on your Windows build: whether Remove Run menu blocks Win+R, and whether the Control Panel setting blocks the Settings app.
+7. Whether the Horizon Client exits when its window is closed (the shell expects this).
+8. Start-up delay: the black screen of 10 to 15 seconds before the client window appears. Measure from the sign-in time to the first Starting client line in shell.log.
+9. Whether to add -nonInteractive, which hides Horizon error boxes. It is off now, so a Horizon error box stays on screen until closed.
+10. Whether the black screen starts before the logon scripts run (profile load or FSLogix). Measure with the log lines in section 6.
+
 - Logs: C:\\ProgramData\\VDIKioskMode\\Logs\\bootstrap.log (setup) and shell.log (kiosk session). When shell.log passes 1 MB, it is kept as shell.log.1 and a new shell.log starts.
 - Kiosk user sees the desktop: check membership with whoami /groups, sign out and back in, then run the status command.
 - "Horizon Client not found": install the client machine-wide, or set the ClientPath policy to the full path of horizon-client.exe.
@@ -92,7 +106,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\\Program Files\\VDIK
 - Arguments shows -logInAsCurrentUser on the PC: the bootstrap replaces that exact old default on its next run. If a GPO sets Arguments, change the GPO value to -loginAsCurrentUser.
 - Client starts without a server: ServerUrl is missing on the PC. Same cause and fix as above.
 - bootstrap.log shows Package copy failed: the file was in use. Sign out all kiosk users, then run the Ensure command again.
-
+- Wrong spelling of an option: find the last Starting client line in shell.log. It shows the exact client file and arguments. Confirm the spelling with the client help on that PC (vmware-view.exe /? for the legacy client, horizon-client.exe /? for the current one), then correct the GPO value. See Appendix F.
 
 # Appendix. Policy settings and Horizon options reference
 
@@ -180,3 +194,20 @@ The list below is the help output of the Omnissa Horizon Client on the pilot mac
 | -appSessionReconnectionBehavior | always, never, or ask | Reconnect to disconnected application sessions. |
 | -unauthenticatedAccessEnabled | true or false | Try to log in anonymously (Unauthenticated Access). |
 | -unauthenticatedAccessAccount | \<account\> | Account used for Unauthenticated Access. |
+
+# Appendix F. Client version and argument sets
+
+The shell chooses the argument set by the name of the client file it starts. The file name changed with the Horizon Client release listed below. The choice is made at each client start, so no separate setting is needed.
+
+|  |  |  |  |
+| --- | --- | --- | --- |
+| **Client** | **File name** | **Releases** | **Default Arguments used** |
+| Omnissa Horizon Client | horizon-client.exe | 2412 (8.14) and later | -singleAutoConnect -loginAsCurrentUser true -desktopLayout fullscreen |
+| VMware Horizon Client (legacy) | vmware-view.exe | Up to 2406 | -SingleAutoConnect -logInAsCurrentUser true -desktopLayout fullscreen |
+
+How the shell applies these rules:
+
+- The ServerUrl value adds -serverURL for both clients.
+- If the Arguments value is the exact default of the current client (the first row), and the shell starts vmware-view.exe, the shell uses the legacy default (the second row). No GPO change is needed on legacy PCs.
+- If Arguments is set to any other value in GPO, the shell passes it as written, for both clients. Write the option spelling that the installed client accepts.
+- -unattended is not used. It creates the account name and password from the MAC address, and it sets -desktopLayout multimonitor implicitly. This does not match a kiosk that signs in with the Windows user.
