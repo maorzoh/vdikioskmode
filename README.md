@@ -55,7 +55,7 @@ Configure these in **VDI Kiosk Mode (MaorZ) - Kiosk User Lockdown** (GPO 2). The
 6. Sign in as a helpdesk user and as an admin user. Expected: normal Windows desktop. Run dialog works.
 7. Check the kiosk user with whoami /groups. Expected: no Administrators (S-1-5-32-544) group.
 8. Close the Horizon Client as the kiosk user. Expected: the user is signed out (default action).
-9. After a GPO change, the PC picks it up within about 30 minutes (self-heal task). To apply it at once, run gpupdate /force, then sign the kiosk user in again.
+9. After a GPO change, the PC picks it up within about 30 minutes (self-heal task). To apply it at once, run gpupdate /force. The shell uses the new values the next time the Horizon Client starts, so the kiosk user does not need to sign in again.
 10. Check the logs if something fails (see section 6).
 
 \# Status of the PC (run in elevated PowerShell)
@@ -74,7 +74,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\\Program Files\\VDIK
 | Enroll another PC | Add its computer account to VDIKioskModeComputers and restart once. |
 | Remove a PC from the mechanism | Run the uninstall command below first, then remove the computer from the group. |
 | Update KioskShell.exe or the bootstrap | Replace the two files in the SYSVOL package. Each PC copies them at its next self-heal run (within 30 minutes) or at boot. A running kiosk session keeps the old file until sign-out. |
-| Change a GPO setting (for example the Horizon server) | Edit the GPO. The PC applies it within about 30 minutes, or run gpupdate /force. The shell reads the new values when the Horizon Client starts or closes. |
+| Change a GPO setting (for example the Horizon server) | Edit the GPO. The PC applies it within about 30 minutes, or run gpupdate /force. The shell reads the new values before each start of the Horizon Client, and after it closes. |
 
 \# Uninstall on one PC (elevated PowerShell). Logs are kept.
 
@@ -91,13 +91,13 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\\Program Files\\VDIK
 - Black screen before Please wait... appears: the shell has not started yet (sign-in and profile load). The shell cannot cover that part. To measure: compare the sign-in time (Event Viewer, Security log, event 4624) with the first Shell start line in shell.log. The line Logon splash started N ms after process start shows when the logon script started the Please wait window. The line Splash window created N ms after the shell process started shows the same for the shell.
 - Kiosk user is not signed out after closing the client: open shell.log and find the last Starting client line. It must show OnClientExit=Logoff. If it shows Relaunch, the policy has not reached the PC: run gpupdate /force, check the registry key HKLM\\SOFTWARE\\Policies\\VDIKioskMode (ServerUrl and OnClientExit must be present), then sign the kiosk user in again.
 - Arguments shows -logInAsCurrentUser on the PC: the bootstrap replaces that exact old default on its next run. If a GPO sets Arguments, change the GPO value to -loginAsCurrentUser.
-- Client starts without a server: ServerUrl is missing on the PC. Same cause and fix as above.
+- Client starts without a server (the Add Server screen appears): run the status command and check ServerUrl. If it is empty, the GPO setting is not applied to the PC. Check gpresult /h, and confirm that Connection Server host is Enabled in the GPO that is linked to the domain and filtered for VDIKioskModeComputers. If ServerUrl has a value, open shell.log and check the last Starting client line. It must contain -serverURL. If it does not, the shell started before the value was written: sign the kiosk user out and in again.
 - bootstrap.log shows Package copy failed: the file was in use. Sign out all kiosk users, then run the Ensure command again.
 - Wrong spelling of an option: find the last Starting client line in shell.log. It shows the exact client file and arguments. Confirm the spelling with the client help on that PC (vmware-view.exe /? for the legacy client, horizon-client.exe /? for the current one), then correct the GPO value. See Appendix F.
 
 # Appendix. Policy settings and Horizon options reference
 
-The shell reads its policy values when the Horizon Client starts or closes. Computer policy reaches the PC within about 30 minutes (self-heal task), or at once with gpupdate /force.
+The shell reads its policy values before each start of the Horizon Client, and after it closes. Computer policy reaches the PC within about 30 minutes (self-heal task), or at once with gpupdate /force.
 
 **A. VDI Kiosk Mode (MaorZ) settings.** Computer Configuration \> Administrative Templates \> VDI Kiosk Mode (MaorZ). Stored under HKLM\\SOFTWARE\\Policies\\VDIKioskMode. Not configured means the value is missing, and the bootstrap writes the default shown.
 
