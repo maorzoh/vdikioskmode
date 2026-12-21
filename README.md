@@ -197,4 +197,3 @@ How the shell applies these rules:
 - The ServerUrl value adds -serverURL for both clients.
 - Both rows use the same default string. The shell passes the same arguments to horizon-client.exe and to vmware-view.exe.
 - If Arguments is set to any other value in GPO, the shell passes it as written, for both clients. Write the option spelling that the installed client accepts.
-- Option names are case sensitive. The help output of the vmware-view.exe client on the test PC lists -singleAutoConnect and -loginAsCurrentUser. The same client rejects -SingleAutoConnect with the message "Unrecognized command or argument". Confirm the names with vmware-view.exe /? on any PC that has this client.
