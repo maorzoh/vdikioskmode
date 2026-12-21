@@ -198,8 +198,3 @@ How the shell applies these rules:
 - Both rows use the same default string. The shell passes the same arguments to horizon-client.exe and to vmware-view.exe.
 - If Arguments is set to any other value in GPO, the shell passes it as written, for both clients. Write the option spelling that the installed client accepts.
 - Option names are case sensitive. The help output of the vmware-view.exe client on the test PC lists -singleAutoConnect and -loginAsCurrentUser. The same client rejects -SingleAutoConnect with the message "Unrecognized command or argument". Confirm the names with vmware-view.exe /? on any PC that has this client.
-- The VMware View Client guide from January 2014 (Table 3-10) uses -SingleAutoConnect and -logInAsCurrentUser. Those spellings are not used here, because the test client does not accept them. Clients older than 2106 were not tested.
-- The VMware community reports that the option name changed in Horizon Client 2106 to -loginAsCurrentUser (https://communities.vmware.com/t5/Horizon-Desktops-and-Apps/Horizon-Client-2106-breaks-shortcut-parameters/m-p/2879460). This matches the help output of the test client.
-- -unattended is not used. It creates the account name and password from the MAC address, and it sets -desktopLayout multimonitor implicitly. This does not match a kiosk that signs in with the Windows user.
-
-Status: the option names of vmware-view.exe are confirmed from the help output on the test PC. The full sign-in test with this client (maximize, sign-out when the client closes) is still open.
