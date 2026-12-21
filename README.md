@@ -21,7 +21,7 @@ Quick setup and test guide
 
 1. **Create four AD security groups** (any OU): VDIKioskModeUsers, VDIKioskModeHelpdesk, VDIKioskModeAdmins, and the computer group VDIKioskModeComputers.
 2. **Copy the package to SYSVOL.** Copy the folder deploy\\VDIKioskMode (KioskShell.exe, Bootstrap-VDIKioskMode.ps1 and Splash-Logon.cmd) to \\\\\<domain\>\\SYSVOL\\\<domain\>\\scripts\\VDIKioskMode\\.
-3. **Install the ADMX files.** Copy admx\\VDIKioskMode.admx to \\\\\<domain\>\\SYSVOL\\\<domain\>\\Policies\\PolicyDefinitions\\, the en-US ADML to PolicyDefinitions\\en-US\\, and the he-IL ADML to PolicyDefinitions\\he-IL\\.
+3. **Install the ADMX files.** Copy admx\\VDIKioskMode.admx to \\\\\<domain\>\\SYSVOL\\\<domain\>\\Policies\\PolicyDefinitions\\, the en-US ADML to PolicyDefinitions\\en-US\\. The ADMX is English only.
 4. **Create GPO 1: "VDI Kiosk Mode (MaorZ) - Computer".** Link it to the domain (not an OU). Security filtering: remove Authenticated Users, add VDIKioskModeComputers with Read and Apply. Settings: Computer Configuration \> Policies \> Windows Settings \> Scripts \> Startup \> PowerShell Scripts, add \\\\\<domain\>\\SYSVOL\\\<domain\>\\VDIKioskMode\\Bootstrap-VDIKioskMode.ps1 with parameter -Mode Ensure. Set "Turn on Script Execution" to Enabled (see open item 2). Under Computer Configuration \> Administrative Templates \> VDI Kiosk Mode (MaorZ), set **Connection Server host** (ServerUrl) to the Horizon server name. Leave **Action when Horizon Client closes** at Sign out the user (the default), or set it explicitly. The appendix lists every setting and its allowed values.
 5. **Create GPO 2: "VDI Kiosk Mode (MaorZ) - Kiosk User Lockdown".** Link it to the domain. Computer Configuration \> Administrative Templates \> System \> Group Policy \> "Configure user Group Policy loopback processing mode": Enabled, mode **Replace**. Security filtering: remove Authenticated Users, add VDIKioskModeComputers (Read and Apply) and VDIKioskModeUsers (Read and Apply). Add VDIKioskModeAdmins and VDIKioskModeHelpdesk with **Deny** Apply group policy. Then configure the user lockdown settings in section 3.
 6. **Add the logon script to GPO 2.** In the same lockdown GPO, go to User Configuration \> Policies \> Windows Settings \> Scripts (Logon/Logoff) \> Logon, click Add, and enter \\\\\<domain\>\\SYSVOL\\\<domain\>\\scripts\\VDIKioskMode\\Splash-Logon.cmd. It shows the Please wait window at logon.
@@ -82,9 +82,10 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\\Program Files\\VDIK
 
 
 # 6. If something fails
+
 - Logs: C:\\ProgramData\\VDIKioskMode\\Logs\\bootstrap.log (setup) and shell.log (kiosk session). When shell.log passes 1 MB, it is kept as shell.log.1 and a new shell.log starts.
 - Kiosk user sees the desktop: check membership with whoami /groups, sign out and back in, then run the status command.
-- "Horizon Client not found": install the client machine-wide, or set the ClientPath policy to the full path of horizon-client.exe.
+- "Horizon Client not found": install the client machine-wide, or set the ClientPath policy to the full path of horizon-client.exe. The message is shown once, in English. After the user clicks OK, the user is signed out. The shell retries on the next sign-in.
 - Settings missing on the PC: run gpresult /r /scope computer and confirm the PC is in VDIKioskModeComputers, then restart.
 - Helpdesk or admin gets the kiosk shell: keep groups exclusive, run Start-ScheduledTask -TaskName VDIKioskMode-SelfHeal as admin, then sign out and back in.
 - Black screen before Please wait... appears: the shell has not started yet (sign-in and profile load). The shell cannot cover that part. To measure: compare the sign-in time (Event Viewer, Security log, event 4624) with the first Shell start line in shell.log. The line Logon splash started N ms after process start shows when the logon script started the Please wait window. The line Splash window created N ms after the shell process started shows the same for the shell.
@@ -104,7 +105,7 @@ The shell reads its policy values when the Horizon Client starts or closes. Comp
 | --- | --- | --- | --- |
 | **Setting** | **Allowed values** | **Default** | **Effect** |
 | Connection Server host (ServerUrl) | Text, required when enabled. Letters, digits, dots, hyphens and a colon for a port. Maximum 255. Example: horizon.contoso.local or horizon.contoso.local:443. No https:// and no path. | Empty. Without a server the client shows its own server screen. | The shell adds -serverURL \<value\>. An invalid value is ignored and logged. |
-| Additional Horizon Client arguments (Arguments) | Text, maximum 1024 characters, separated by spaces. Options are listed below. | -singleAutoConnect -loginAsCurrentUser true -desktopLayout fullscreen | Added after -serverURL. Do not add -serverURL here. |
+| Additional Horizon Client arguments (Arguments) | Text, maximum 1024 characters, separated by spaces. Options are listed below. | -singleAutoConnect -loginAsCurrentUser true -desktopLayout fullscreen | Added after -serverURL. Do not add -serverURL here. For vmware-view.exe (client up to 2406) the same default is used. See Appendix F. |
 | Horizon Client path (ClientPath) | Text. Full path to horizon-client.exe, maximum 260 characters. | Empty. The shell searches the uninstall registry, then Program Files\\Omnissa\\Omnissa Horizon Client, then Program Files\\VMware\\VMware Horizon View Client. | Use only if the client is installed in a non-standard folder. |
 | Action when Horizon Client closes (OnClientExit) | Dropdown: Sign out the user (Logoff) or Relaunch Horizon Client (Relaunch). | Logoff (Sign out the user). | Logoff signs the user out. Relaunch starts the client again after about 3 seconds. |
 | Retry interval when the client is missing (RetrySeconds) | Number from 5 to 3600 seconds. | 30 | How long the shell waits before it checks again. The message about the missing client is shown once per shell start. |
@@ -189,11 +190,16 @@ The shell chooses the argument set by the name of the client file it starts. The
 | --- | --- | --- | --- |
 | **Client** | **File name** | **Releases** | **Default Arguments used** |
 | Omnissa Horizon Client | horizon-client.exe | 2412 (8.14) and later | -singleAutoConnect -loginAsCurrentUser true -desktopLayout fullscreen |
-| VMware Horizon Client (legacy) | vmware-view.exe | Up to 2406 | -SingleAutoConnect -logInAsCurrentUser true -desktopLayout fullscreen |
+| VMware Horizon Client (legacy) | vmware-view.exe | Up to 2406 | -singleAutoConnect -loginAsCurrentUser true -desktopLayout fullscreen |
 
 How the shell applies these rules:
 
 - The ServerUrl value adds -serverURL for both clients.
-- If the Arguments value is the exact default of the current client (the first row), and the shell starts vmware-view.exe, the shell uses the legacy default (the second row). No GPO change is needed on legacy PCs.
+- Both rows use the same default string. The shell passes the same arguments to horizon-client.exe and to vmware-view.exe.
 - If Arguments is set to any other value in GPO, the shell passes it as written, for both clients. Write the option spelling that the installed client accepts.
+- Option names are case sensitive. The help output of the vmware-view.exe client on the test PC lists -singleAutoConnect and -loginAsCurrentUser. The same client rejects -SingleAutoConnect with the message "Unrecognized command or argument". Confirm the names with vmware-view.exe /? on any PC that has this client.
+- The VMware View Client guide from January 2014 (Table 3-10) uses -SingleAutoConnect and -logInAsCurrentUser. Those spellings are not used here, because the test client does not accept them. Clients older than 2106 were not tested.
+- The VMware community reports that the option name changed in Horizon Client 2106 to -loginAsCurrentUser (https://communities.vmware.com/t5/Horizon-Desktops-and-Apps/Horizon-Client-2106-breaks-shortcut-parameters/m-p/2879460). This matches the help output of the test client.
 - -unattended is not used. It creates the account name and password from the MAC address, and it sets -desktopLayout multimonitor implicitly. This does not match a kiosk that signs in with the Windows user.
+
+Status: the option names of vmware-view.exe are confirmed from the help output on the test PC. The full sign-in test with this client (maximize, sign-out when the client closes) is still open.
